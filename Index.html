@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ผู้ช่วยวีซ่า LTR อัจฉริยะ (Smart LTR Visa Assistant)</title>
+    
+    <!-- ฟอนต์และไอคอน -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0B5ED7',
+                        secondary: '#EAF3FF',
+                        success: '#28A745',
+                        warning: '#FFC107',
+                        danger: '#DC3545',
+                        background: '#F5F7FA'
+                    },
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- เรียกใช้ CSS ภายนอก -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="flex h-screen overflow-hidden text-sm md:text-base">
+
+    <!-- แถบปิดหน้าจอมือถือ -->
+    <div id="mobile-overlay" class="fixed inset-0 z-20" onclick="toggleSidebar()"></div>
+
+    <!-- เมนูด้านซ้าย (Sidebar) -->
+    <aside id="sidebar" class="bg-white w-64 h-full flex flex-col shadow-lg fixed md:relative z-30 transition-transform transform -translate-x-full md:translate-x-0">
+        <div class="p-6 flex items-center justify-between border-b border-gray-100">
+            <h1 class="text-xl font-bold text-primary flex items-center gap-2">
+                <span class="material-icons">flight_takeoff</span>
+                LTR Visa
+            </h1>
+            <button class="md:hidden text-gray-500" onclick="toggleSidebar()">
+                <span class="material-icons">close</span>
+            </button>
+        </div>
+        
+        <nav class="flex-1 mt-6">
+            <!-- เมนูฝั่งผู้สมัคร (Applicant) -->
+            <ul id="nav-applicant" class="space-y-2">
+                <li>
+                    <a href="#" onclick="navigate('dashboard', this)" class="nav-item active flex items-center gap-4 py-3 px-6 text-gray-600 hover:bg-secondary hover:text-primary transition-colors">
+                        <span class="material-icons-outlined">dashboard</span> แดชบอร์ด
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="navigate('eligibility', this)" class="nav-item flex items-center gap-4 py-3 px-6 text-gray-600 hover:bg-secondary hover:text-primary transition-colors">
+                        <span class="material-icons-outlined">fact_check</span> ตรวจสอบคุณสมบัติ
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="navigate('documents', this)" class="nav-item flex items-center gap-4 py-3 px-6 text-gray-600 hover:bg-secondary hover:text-primary transition-colors">
+                        <span class="material-icons-outlined">folder</span> รายการเอกสาร
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="navigate('tracker', this)" class="nav-item flex items-center gap-4 py-3 px-6 text-gray-600 hover:bg-secondary hover:text-primary transition-colors">
+                        <span class="material-icons-outlined">timeline</span> ติดตามสถานะ
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="navigate('faq', this)" class="nav-item flex items-center gap-4 py-3 px-6 text-gray-600 hover:bg-secondary hover:text-primary transition-colors">
+                        <span class="material-icons-outlined">smart_toy</span> ผู้ช่วยถาม-ตอบ (AI)
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="navigate('notifications', this)" class="nav-item flex items-center gap-4 py-3 px-6 text-gray-600 hover:bg-secondary hover:text-primary transition-colors">
+                        <span class="material-icons-outlined">notifications</span> การแจ้งเตือน
+                        <span class="ml-auto bg-danger text-white text-xs font-bold px-2 py-1 rounded-full">3</span>
+                    </a>
+                </li>
+            </ul>
+
+            <!-- เมนูฝั่งเจ้าหน้าที่ (Admin/Reviewer) -->
+            <ul id="nav-admin" class="space-y-2 hidden">
+                <li>
+                    <a href="#" onclick="navigate('admin-dashboard', this)" class="nav-item flex items-center gap-4 py-3 px-6 text-gray-600 hover:bg-secondary hover:text-primary transition-colors">
+                        <span class="material-icons-outlined">admin_panel_settings</span> ศูนย์จัดการคำขอ
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="navigate('admin-review', this)" class="nav-item flex items-center gap-4 py-3 px-6 text-gray-600 hover:bg-secondary hover:text-primary transition-colors">
+                        <span class="material-icons-outlined">rule_folder</span> ตรวจสอบเอกสาร
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- พื้นที่เนื้อหาหลัก -->
+    <main class="flex-1 flex flex-col h-full bg-background relative overflow-y-auto">
+        
+        <!-- แถบด้านบน (Header) -->
+        <header class="bg-white shadow-sm px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+            <div class="flex items-center gap-4">
+                <button class="md:hidden text-gray-600 mt-1" onclick="toggleSidebar()">
+                    <span class="material-icons">menu</span>
+                </button>
+                <h2 id="page-title" class="text-xl font-semibold text-gray-800">แดชบอร์ด</h2>
+            </div>
+            <div class="flex items-center gap-6">
+                <!-- ตัวสลับบทบาท (Role Switcher) -->
+                <div class="flex items-center gap-2 border border-gray-200 rounded-lg px-2 py-1 bg-gray-50">
+                    <span class="material-icons-outlined text-gray-500 text-sm">swap_horiz</span>
+                    <select id="role-switcher" onchange="switchRole(this.value)" class="bg-transparent text-sm font-medium text-gray-700 outline-none cursor-pointer">
+                        <option value="applicant">มุมมอง: ผู้สมัคร</option>
+                        <option value="admin">มุมมอง: เจ้าหน้าที่</option>
+                    </select>
+                </div>
+
+                <!-- ข้อมูลโปรไฟล์มุมขวา -->
+                <div id="header-profile" class="hidden md:flex items-center gap-3 text-right">
+                    <div>
+                        <p id="header-name" class="font-semibold text-gray-800 leading-tight">สมชาย ใจดี</p>
+                        <p id="header-role-desc" class="text-xs text-primary font-medium">ผู้สมัคร</p>
+                    </div>
+                    <div id="header-avatar" class="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center font-bold text-lg shadow-md">
+                        SJ
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Container สำหรับแต่ละหน้า -->
+        <div id="pages-container" class="p-6 max-w-6xl mx-auto w-full">
+            
+            <!-- ============================================================== -->
+            <!--                       ฝั่งผู้สมัคร (APPLICANT UI)              -->
+            <!-- ============================================================== -->
+
+            <!-- 1. แดชบอร์ดผู้สมัคร -->
+            <div id="dashboard" class="page-view page-transition">
+                <!-- การ์ดข้อมูลด้านบน -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm hover-card border border-gray-100">
+                        <h3 class="text-gray-500 font-medium mb-4 flex items-center gap-2">
+                            <span class="material-icons-outlined text-primary text-lg">person</span> ข้อมูลผู้สมัคร
+                        </h3>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between border-b pb-2">
+                                <span class="text-gray-500">รหัสใบสมัคร</span>
+                                <span id="dash-id" class="font-semibold text-gray-800">--</span>
+                            </div>
+                            <div class="flex justify-between border-b pb-2">
+                                <span class="text-gray-500">ชื่อ-นามสกุล</span>
+                                <span id="dash-name" class="font-semibold text-gray-800">--</span>
+                            </div>
+                            <div class="flex justify-between border-b pb-2">
+                                <span class="text-gray-500">สัญชาติ</span>
+                                <span id="dash-nat" class="font-semibold text-gray-800">--</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-500">หมายเลขพาสปอร์ต</span>
+                                <span id="dash-pass" class="font-semibold text-gray-800">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm hover-card border border-gray-100">
+                        <h3 class="text-gray-500 font-medium mb-4 flex items-center gap-2">
+                            <span class="material-icons-outlined text-primary text-lg">work_history</span> สถานะคำขอวีซ่า
+                        </h3>
+                        <div class="mb-2">
+                            <span class="text-xs text-gray-500 uppercase tracking-wider">ประเภทวีซ่าที่แนะนำ</span>
+                            <p id="dash-visa-type" class="font-semibold text-primary mt-1">--</p>
+                        </div>
+                        <div class="mb-4">
+                            <span class="text-xs text-gray-500 uppercase tracking-wider">สถานะปัจจุบัน</span>
+                            <div class="inline-flex items-center gap-1 bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs font-semibold mt-1">
+                                <span class="material-icons text-[14px]">hourglass_top</span>
+                                <span id="dash-status">--</span>
+                            </div>
+                        </div>
+                        <div class="mt-6">
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="font-medium text-gray-700">ความคืบหน้าภาพรวม</span>
+                                <span id="dash-progress-text" class="font-bold text-primary">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div id="dash-progress-bar" class="bg-primary h-2.5 rounded-full progress-bar-fill" style="width: 0%"></div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2 text-right">คาดว่าจะแล้วเสร็จ: <span id="dash-date" class="font-semibold">--</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ส่วนล่าง -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-semibold text-gray-800">ความคืบหน้าล่าสุด</h3>
+                            <button onclick="navigate('tracker', document.querySelectorAll('.nav-item')[3])" class="text-primary text-sm hover:underline">ดูรายละเอียด</button>
+                        </div>
+                        <div class="relative ml-3 border-l-2 border-primary border-opacity-30 pb-4">
+                            <div id="dash-timeline-container" class="space-y-6"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-semibold text-gray-800">ข้อความแจ้งเตือน</h3>
+                            <button onclick="navigate('notifications', document.querySelectorAll('.nav-item')[5])" class="text-primary text-sm hover:underline">ดูทั้งหมด</button>
+                        </div>
+                        <div id="dash-notifications-container" class="space-y-4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. ตรวจสอบคุณสมบัติ -->
+            <div id="eligibility" class="page-view hidden page-transition max-w-2xl mx-auto">
+                <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                    <div class="text-center mb-8">
+                        <div class="bg-secondary text-primary w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="material-icons text-3xl">fact_check</span>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800">ตรวจสอบคุณสมบัติวีซ่า LTR</h2>
+                        <p class="text-gray-500 mt-2">ตอบคำถามสั้นๆ เพื่อค้นหาประเภทวีซ่าระยะยาวที่เหมาะสมกับคุณที่สุด</p>
+                    </div>
+
+                    <form id="eligibility-form" class="space-y-5" onsubmit="checkEligibility(event)">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">สถานะการทำงานปัจจุบัน</label>
+                            <select class="w-full border border-gray-300 rounded-lg p-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary" required>
+                                <option value="">เลือกสถานะ</option>
+                                <option value="employed">พนักงาน (ทำงานทางไกล/บริษัท)</option>
+                                <option value="business">เจ้าของธุรกิจ / นักลงทุน</option>
+                                <option value="retired">เกษียณอายุ</option>
+                                <option value="freelance">ผู้เชี่ยวชาญทักษะสูง</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">รายได้ต่อปีโดยประมาณ (USD)</label>
+                            <input type="number" placeholder="เช่น 85000" class="w-full border border-gray-300 rounded-lg p-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary" required>
+                        </div>
+                        <button type="submit" class="w-full bg-primary hover:bg-blue-700 text-white font-medium py-3 rounded-lg transition-colors mt-4">
+                            ตรวจสอบทันที
+                        </button>
+                    </form>
+
+                    <div id="eligibility-result" class="hidden mt-8 p-6 bg-green-50 border border-green-200 rounded-xl text-center">
+                        <span class="material-icons text-success text-4xl mb-2">verified</span>
+                        <h3 class="text-lg font-bold text-gray-800">วีซ่าที่แนะนำ</h3>
+                        <p id="recommended-visa" class="text-xl text-primary font-bold mt-2">พนักงานที่ทำงานจากประเทศไทย (WFT)</p>
+                        <p class="text-sm text-gray-600 mt-3">จากข้อมูลของคุณ คุณมีคุณสมบัติตรงกับประเภทนี้มากที่สุด</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. รายการเอกสาร -->
+            <div id="documents" class="page-view hidden page-transition">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">ความสมบูรณ์ของเอกสาร</h3>
+                    <div class="flex items-center gap-4">
+                        <div class="w-full bg-gray-200 rounded-full h-3">
+                            <div id="doc-progress-bar" class="bg-success h-3 rounded-full progress-bar-fill" style="width: 0%"></div>
+                        </div>
+                        <span id="doc-progress-text" class="font-bold text-gray-700 w-12 text-right">0%</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                        <h3 class="font-semibold text-gray-800">เอกสารที่ต้องใช้</h3>
+                        <button class="bg-primary text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition"><span class="material-icons text-sm align-middle mr-1">upload</span> อัปโหลด</button>
+                    </div>
+                    <ul id="document-list" class="divide-y divide-gray-100"></ul>
+                </div>
+            </div>
+
+            <!-- 4. ติดตามสถานะ (Tracker) -->
+            <div id="tracker" class="page-view hidden page-transition max-w-3xl mx-auto">
+                <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                    <div class="text-center mb-10">
+                        <h2 class="text-2xl font-bold text-gray-800">ไทม์ไลน์การสมัคร</h2>
+                        <div class="mt-4 inline-flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-2 rounded-lg font-medium">
+                            <span class="material-icons text-warning">info</span>
+                            สถานะปัจจุบัน: <span id="tracker-current-status">กำลังตรวจสอบเอกสาร</span>
+                        </div>
+                    </div>
+                    <div class="relative ml-4 md:ml-12 border-l-4 border-gray-200 pb-8" id="full-timeline-container"></div>
+                </div>
+            </div>
+
+            <!-- 5. FAQ AI Assistant -->
+            <div id="faq" class="page-view hidden page-transition max-w-4xl mx-auto flex flex-col h-[75vh]">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col h-full overflow-hidden">
+                    <div class="bg-primary p-4 text-white flex items-center gap-3">
+                        <div class="bg-white bg-opacity-20 p-2 rounded-full">
+                            <span class="material-icons">smart_toy</span>
+                        </div>
+                        <div>
+                            <h3 class="font-bold">AI ผู้ช่วยวีซ่า LTR</h3>
+                            <p class="text-xs text-blue-100">ออนไลน์ | พร้อมช่วยเหลือ</p>
+                        </div>
+                    </div>
+                    
+                    <div id="chat-box" class="flex-1 p-6 overflow-y-auto bg-gray-50 chat-container space-y-4">
+                        <div class="flex items-start gap-3 w-5/6">
+                            <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white flex-shrink-0">
+                                <span class="material-icons text-sm">smart_toy</span>
+                            </div>
+                            <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm text-gray-700 border border-gray-100">
+                                สวัสดีครับ! ผมคือ AI ผู้ช่วยอัจฉริยะ มีอะไรให้ผมช่วยเกี่ยวกับการสมัครวีซ่าไหมครับ?
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-white border-t border-gray-100 flex gap-2 overflow-x-auto whitespace-nowrap chat-container">
+                        <button onclick="sendQuestion('ต้องเตรียมเอกสารอะไรบ้าง?')" class="bg-secondary text-primary border border-blue-200 px-4 py-2 rounded-full text-sm hover:bg-primary hover:text-white transition-colors">
+                            ต้องเตรียมเอกสารอะไรบ้าง?
+                        </button>
+                        <button onclick="sendQuestion('ใช้เวลาอนุมัตินานแค่ไหน?')" class="bg-secondary text-primary border border-blue-200 px-4 py-2 rounded-full text-sm hover:bg-primary hover:text-white transition-colors">
+                            ใช้เวลาอนุมัตินานแค่ไหน?
+                        </button>
+                    </div>
+
+                    <div class="p-4 bg-white border-t border-gray-100 flex gap-2">
+                        <input type="text" placeholder="เลือกคำถามจากด้านบน..." class="flex-1 border border-gray-300 rounded-lg px-4 py-2 outline-none" disabled>
+                        <button class="bg-primary text-white p-3 rounded-lg disabled:opacity-50" disabled>
+                            <span class="material-icons">send</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Notifications -->
+            <div id="notifications" class="page-view hidden page-transition max-w-3xl mx-auto">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6">การแจ้งเตือน</h2>
+                    <div id="full-notifications-container" class="space-y-4"></div>
+                </div>
+            </div>
+
+
+            <!-- ============================================================== -->
+            <!--                       ฝั่งเจ้าหน้าที่ (ADMIN UI)                 -->
+            <!-- ============================================================== -->
+
+            <!-- 7. Admin Dashboard -->
+            <div id="admin-dashboard" class="page-view hidden page-transition">
+                <!-- สถิติภาพรวม -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between border-l-4 border-l-primary">
+                        <div>
+                            <p class="text-xs text-gray-500 font-medium">คำขอทั้งหมด</p>
+                            <h3 class="text-2xl font-bold text-gray-800">124</h3>
+                        </div>
+                        <span class="material-icons text-gray-300 text-3xl">list_alt</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between border-l-4 border-l-warning">
+                        <div>
+                            <p class="text-xs text-gray-500 font-medium">รอการตรวจสอบ</p>
+                            <h3 class="text-2xl font-bold text-warning">15</h3>
+                        </div>
+                        <span class="material-icons text-yellow-200 text-3xl">hourglass_empty</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between border-l-4 border-l-danger">
+                        <div>
+                            <p class="text-xs text-gray-500 font-medium">เอกสารไม่สมบูรณ์</p>
+                            <h3 class="text-2xl font-bold text-danger">8</h3>
+                        </div>
+                        <span class="material-icons text-red-200 text-3xl">error_outline</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between border-l-4 border-l-success">
+                        <div>
+                            <p class="text-xs text-gray-500 font-medium">อนุมัติแล้ว</p>
+                            <h3 class="text-2xl font-bold text-success">101</h3>
+                        </div>
+                        <span class="material-icons text-green-200 text-3xl">verified</span>
+                    </div>
+                </div>
+
+                <!-- ตารางคำขอวีซ่า -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                        <h3 class="font-semibold text-gray-800">รายการคำขอวีซ่าล่าสุด</h3>
+                        <div class="relative">
+                            <span class="material-icons-outlined absolute left-3 top-2 text-gray-400">search</span>
+                            <input type="text" placeholder="ค้นหารหัส หรือ ชื่อ..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:border-primary">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
+                                    <th class="p-4 font-medium">รหัสใบสมัคร</th>
+                                    <th class="p-4 font-medium">ชื่อผู้สมัคร</th>
+                                    <th class="p-4 font-medium">สัญชาติ</th>
+                                    <th class="p-4 font-medium">ประเภทวีซ่า</th>
+                                    <th class="p-4 font-medium">สถานะ</th>
+                                    <th class="p-4 font-medium text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-table-body" class="divide-y divide-gray-100">
+                                <!-- ข้อมูลจำลองถูกแทรกผ่าน JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8. Admin Document Review -->
+            <div id="admin-review" class="page-view hidden page-transition">
+                <button onclick="navigate('admin-dashboard', document.querySelectorAll('#nav-admin .nav-item')[0])" class="mb-4 text-primary text-sm flex items-center gap-1 hover:underline">
+                    <span class="material-icons text-sm">arrow_back</span> กลับสู่หน้ารายการ
+                </button>
+                
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">ตรวจสอบเอกสาร: APP001</h2>
+                            <p class="text-gray-500 mt-1">ผู้สมัคร: สมชาย ใจดี (USA)</p>
+                            <p class="text-primary font-medium mt-1">ประเภท: Work-from-Thailand Professional</p>
+                        </div>
+                        <span class="bg-warning text-yellow-900 bg-opacity-20 px-4 py-2 rounded-lg font-semibold text-sm">
+                            รอตรวจสอบเอกสาร
+                        </span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-4 border-b border-gray-100 bg-gray-50">
+                        <h3 class="font-semibold text-gray-800">รายการเอกสารแนบ</h3>
+                    </div>
+                    <div class="p-6">
+                        <ul class="space-y-4">
+                            <li class="flex flex-col md:flex-row justify-between items-center p-4 border border-gray-200 rounded-lg">
+                                <div class="flex items-center gap-4 w-full md:w-auto mb-4 md:mb-0">
+                                    <div class="bg-gray-100 p-3 rounded-lg text-gray-500">
+                                        <span class="material-icons">description</span>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-gray-800">พาสปอร์ต (Passport)</h4>
+                                        <p class="text-xs text-gray-500">อัปโหลดเมื่อ 2 วันที่แล้ว (2.4 MB)</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 w-full md:w-auto">
+                                    <button class="flex-1 md:flex-none px-4 py-2 bg-secondary text-primary rounded-lg text-sm font-medium hover:bg-blue-100">ดูเอกสาร</button>
+                                    <button class="flex-1 md:flex-none px-4 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-medium hover:bg-green-200">ผ่าน</button>
+                                    <button class="flex-1 md:flex-none px-4 py-2 bg-red-100 text-red-700 rounded-lg text-sm font-medium hover:bg-red-200">ตีกลับ</button>
+                                </div>
+                            </li>
+                            <li class="flex flex-col md:flex-row justify-between items-center p-4 border border-gray-200 rounded-lg">
+                                <div class="flex items-center gap-4 w-full md:w-auto mb-4 md:mb-0">
+                                    <div class="bg-gray-100 p-3 rounded-lg text-gray-500">
+                                        <span class="material-icons">description</span>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-gray-800">หลักฐานทางการเงิน</h4>
+                                        <p class="text-xs text-gray-500">อัปโหลดเมื่อ 1 วันที่แล้ว (1.1 MB)</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 w-full md:w-auto">
+                                    <button class="flex-1 md:flex-none px-4 py-2 bg-secondary text-primary rounded-lg text-sm font-medium hover:bg-blue-100">ดูเอกสาร</button>
+                                    <button class="flex-1 md:flex-none px-4 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-medium hover:bg-green-200">ผ่าน</button>
+                                    <button class="flex-1 md:flex-none px-4 py-2 bg-red-100 text-red-700 rounded-lg text-sm font-medium hover:bg-red-200">ตีกลับ</button>
+                                </div>
+                            </li>
+                        </ul>
+                        
+                        <div class="mt-8 border-t border-gray-200 pt-6 flex justify-end gap-4">
+                            <button class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">ขอข้อมูลเพิ่มเติม</button>
+                            <button class="px-6 py-2 bg-primary text-white rounded-lg hover:bg-blue-700 shadow-sm" onclick="alert('บันทึกสถานะเอกสารเรียบร้อยแล้ว')">บันทึกการตรวจสอบ</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- เรียกใช้ไฟล์ JS ภายนอก -->
+    <script src="js/mockData.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
